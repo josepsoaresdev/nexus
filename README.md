@@ -1,301 +1,341 @@
-# 🔥 NEXUS — Autonomous IT Operations Daemon
+# 🔥 NEXUS — Daemon Autónomo de Operações IT
 
 <p align="center">
-  <img src="docs/assets/nexus-banner.png" alt="NEXUS" width="600"/>
+  <strong>O sistema nervoso central para empresas de IT.</strong><br/>
+  Deteta, diagnostica e resolve problemas de infraestrutura automaticamente — sem intervenção humana.
 </p>
 
 <p align="center">
-  <strong>The central nervous system for IT companies.</strong><br/>
-  Autonomous incident detection, diagnosis & remediation — with enterprise-grade security.
-</p>
-
-<p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat-square" alt="Version"/></a>
-  <a href="#"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License"/></a>
-  <a href="#"><img src="https://img.shields.io/badge/built_with-Rust-orange?style=flat-square" alt="Rust"/></a>
-  <a href="#"><img src="https://img.shields.io/badge/security-Zero_Trust-red?style=flat-square" alt="Zero Trust"/></a>
-  <a href="#"><img src="https://img.shields.io/badge/platform-Linux-yellow?style=flat-square" alt="Linux"/></a>
+  <img src="https://img.shields.io/badge/versão-0.1.0-blue?style=flat-square"/>
+  <img src="https://img.shields.io/badge/licença-MIT-green?style=flat-square"/>
+  <img src="https://img.shields.io/badge/feito_com-Rust-orange?style=flat-square"/>
+  <img src="https://img.shields.io/badge/segurança-Zero_Trust-red?style=flat-square"/>
+  <img src="https://img.shields.io/badge/plataforma-Linux-yellow?style=flat-square"/>
 </p>
 
 ---
 
-## The Problem
+## 💡 O que é o NEXUS?
 
-In any IT company, when a server goes down at 3 AM your team has to:
+Imagina que tens servidores Linux na tua empresa. Às **3 da manhã** um servidor cai.
 
-1. Get alerted by PagerDuty
-2. Open Grafana to look at metrics
-3. SSH manually to diagnose
-4. Run Ansible/scripts by hand
-5. Update Jira
-6. Notify the team on Slack
+**Sem o NEXUS** — alguém acorda, faz SSH, descobre o problema, resolve manualmente. Downtime: 1-2 horas.
 
-**All manual. All slow. All error-prone.**
-
-Each tool does one thing. None of them talk to each other intelligently.
-
-## The Solution
-
-NEXUS is a single Linux daemon that acts as your infrastructure's central nervous system:
+**Com o NEXUS** — o problema é detetado em 30 segundos, resolvido automaticamente. Downtime: 30 segundos.
 
 ```
-Anomaly detected
+Problema detetado
        ↓
-Self-diagnoses (logs, metrics, processes)
+NEXUS diagnostica sozinho
        ↓
-Attempts auto-remediation via sandboxed playbooks
+Tenta resolver automaticamente
        ↓
-If unsuccessful → escalates to human with full context
-       ↓
-Learns from resolution for next time
-       ↓
-Generates automatic post-incident report
+Se resolver → avisa no Slack/Discord
+Se não resolver → chama o humano com toda a informação pronta
 ```
 
-All this as **one daemon**, with **no cloud dependency**, installable on any Linux server in seconds.
+---
+
+## 🔐 Segurança
+
+| Camada | Descrição |
+|--------|-----------|
+| **Zero Trust** | Cada pedido é autenticado. Sem confiança implícita. |
+| **AES-256-GCM** | Todos os dados encriptados com cifra militar. |
+| **MFA (TOTP)** | Autenticação de dois fatores. Compatível com Google Authenticator. |
+| **Audit Logs** | Registos imutáveis com cadeia SHA-256. Impossível de adulterar. |
+| **Sandboxing** | Scripts correm em ambiente isolado com seccomp + namespaces Linux. |
 
 ---
 
-## Features
+## ⚡ Instalação — Copia e Cola
 
-| Feature | Description |
-|---------|-------------|
-| 🧠 **Autonomous Detection** | Monitors CPU, memory, disk, services, ports, processes |
-| 🔧 **Auto-Remediation** | Built-in and custom playbooks for common incidents |
-| 🔐 **Zero Trust** | Every request authenticated, no implicit trust, ever |
-| 🔒 **E2E Encryption** | AES-256-GCM for all sensitive data |
-| 📱 **MFA Enforced** | TOTP-based (Google Authenticator compatible) |
-| 📋 **Immutable Audit Logs** | Append-only with SHA-256 hash chain — tamper-evident |
-| 📦 **Sandboxed Playbooks** | seccomp + Linux namespaces — no playbook can escape |
-| 📟 **Smart Escalation** | Escalates to human with full context, not just an alert |
-| 🔔 **Multi-channel Alerts** | Slack, Discord, Teams, Telegram, Email, PagerDuty |
-| 📊 **REST API** | Full API with mTLS — integrate with anything |
-
----
-
-## Quick Start
+### Passo 1 — Instalar dependências
 
 ```bash
-# Install NEXUS (one command)
-curl -fsSL https://raw.githubusercontent.com/your-username/nexus/main/install.sh | sudo bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git gcc build-essential openssl pkg-config libssl-dev
+```
 
-# Check status
-systemctl status nexus
+### Passo 2 — Instalar Rust
 
-# View live logs
-journalctl -u nexus -f
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source ~/.cargo/env
+```
 
-# Create your first admin user
-nexus-cli user create --username admin --admin
+> Quando perguntar opções, carrega **Enter** (instalação padrão).
 
-# Set up MFA
-nexus-cli mfa setup --username admin
+### Passo 3 — Clonar e compilar
+
+```bash
+git clone https://github.com/josepsoaresdev/nexus
+cd nexus
+cargo build --release
+```
+
+> ⏳ A primeira compilação demora 5-15 minutos. É normal!
+
+### Passo 4 — Criar utilizador do sistema
+
+```bash
+sudo useradd --system --no-create-home --shell /sbin/nologin nexus
+```
+
+### Passo 5 — Criar pastas
+
+```bash
+sudo mkdir -p /etc/nexus/tls /etc/nexus/keys /etc/nexus/playbooks
+sudo mkdir -p /var/lib/nexus /var/log/nexus /tmp/nexus-sandbox
+sudo chown -R nexus:nexus /var/lib/nexus /var/log/nexus
+sudo chown -R root:nexus /etc/nexus
+sudo chmod 750 /etc/nexus /etc/nexus/tls /etc/nexus/keys
+sudo chmod 700 /etc/nexus/keys
+sudo chmod 1777 /tmp/nexus-sandbox
+```
+
+### Passo 6 — Instalar o binário
+
+```bash
+sudo cp target/release/nexus /usr/local/bin/nexus
+sudo chmod 755 /usr/local/bin/nexus
+sudo chown root:root /usr/local/bin/nexus
+```
+
+### Passo 7 — Instalar configuração e serviço
+
+```bash
+sudo cp config/nexus.yaml /etc/nexus/nexus.yaml
+sudo chown root:nexus /etc/nexus/nexus.yaml
+sudo chmod 640 /etc/nexus/nexus.yaml
+
+sudo cp systemd/nexus.service /etc/systemd/system/nexus.service
+sudo systemctl daemon-reload
+sudo systemctl enable nexus
+sudo systemctl start nexus
+```
+
+### ✅ Verificar que está a funcionar
+
+```bash
+sudo systemctl status nexus
+```
+
+Deves ver **active (running)** a verde. O NEXUS está a monitorizar o teu servidor! 🎉
+
+---
+
+## ⚙️ Configuração
+
+O ficheiro de configuração fica em `/etc/nexus/nexus.yaml`.
+
+Para editar:
+```bash
+sudo nano /etc/nexus/nexus.yaml
+```
+
+Após qualquer alteração, reinicia o NEXUS:
+```bash
+sudo systemctl restart nexus
 ```
 
 ---
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                      NEXUS Daemon                       │
-│                                                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │  Monitoring  │  │   Core       │  │   Security   │  │
-│  │  Collector   │─▶│   Engine     │◀─│   Zero Trust │  │
-│  │  (metrics)   │  │  (detect +   │  │   MFA + E2E  │  │
-│  └──────────────┘  │   remediate) │  └──────────────┘  │
-│                    └──────┬───────┘                     │
-│                           │                             │
-│  ┌──────────────┐  ┌──────▼───────┐  ┌──────────────┐  │
-│  │   Playbook   │  │   Audit      │  │   API        │  │
-│  │   Executor   │  │   Logger     │  │   Server     │  │
-│  │  (sandboxed) │  │ (immutable)  │  │   (mTLS)     │  │
-│  └──────────────┘  └──────────────┘  └──────────────┘  │
-└─────────────────────────────────────────────────────────┘
-```
-
----
-
-## Security
-
-NEXUS was designed with security as the **foundation**, not an afterthought.
-
-### Zero Trust Architecture
-- Every API request requires a valid, unexpired identity token
-- MFA is mandatory for all non-read-only operations
-- No implicit trust based on network location
-
-### End-to-End Encryption
-- All sensitive data encrypted with AES-256-GCM
-- Master keys rotated automatically every 90 days
-- mTLS for all API communication
-
-### Immutable Audit Logs
-- Append-only SQLite database — no UPDATE or DELETE ever
-- SHA-256 hash chain links every entry to the previous one
-- Tampering with any entry breaks the entire chain instantly
-
-### Sandboxed Playbook Execution
-- seccomp syscall filtering — only whitelisted calls allowed
-- Linux namespaces for filesystem isolation
-- Resource limits: CPU, memory, time
-- No network access by default
-
-### systemd Hardening
-- `NoNewPrivileges=true`
-- `ProtectSystem=strict`
-- `MemoryDenyWriteExecute=true`
-- `SystemCallFilter=@system-service`
-- Capability bounding set minimized
-
----
-
-## Configuration
+### Adicionar serviços a monitorizar
 
 ```yaml
-# /etc/nexus/nexus.yaml
-
 monitoring:
-  interval_secs: 30
+  interval_secs: 30       # Verificar a cada 30 segundos
   watch_services:
-    - nginx
+    - nginx               # Adiciona aqui os teus serviços
     - postgresql
-    - your-app
-
-thresholds:
-  cpu_critical: 90.0
-  memory_critical: 95.0
-  disk_critical: 90.0
-
-notifications:
-  webhook_url: "https://hooks.slack.com/..."
+    - redis
+    - docker
+    - meu-servico         # O teu serviço personalizado
 ```
-
-See [full configuration reference](docs/configuration.md).
 
 ---
 
-## Custom Playbooks
-
-Create your own remediation playbooks in YAML:
+### Configurar limites de alertas
 
 ```yaml
-# /etc/nexus/playbooks/restart-nginx.yaml
-name: restart-nginx
-description: Restart nginx and verify it's healthy
-max_duration_secs: 60
+thresholds:
+  cpu_warn: 75.0          # Alerta WARNING acima de 75%
+  cpu_critical: 90.0      # Alerta CRITICAL acima de 90%
+  memory_warn: 80.0
+  memory_critical: 95.0
+  disk_warn: 80.0
+  disk_critical: 90.0
+```
+
+---
+
+### Configurar notificações (Slack, Discord, Teams...)
+
+```yaml
+notifications:
+  # Slack
+  webhook_url: "https://hooks.slack.com/services/XXX/YYY/ZZZ"
+
+  # Discord
+  # webhook_url: "https://discord.com/api/webhooks/XXX/YYY"
+
+  # Microsoft Teams
+  # webhook_url: "https://xxx.webhook.office.com/webhookb2/..."
+```
+
+---
+
+## 🤖 Playbooks — Remediação Automática
+
+Os Playbooks são receitas de resolução automática. O NEXUS já vem com estes incluídos:
+
+| Playbook | Quando é executado |
+|----------|-------------------|
+| `service-restart` | Quando um serviço monitorizado cai |
+| `cpu-throttle` | CPU acima do limite crítico |
+| `memory-cleanup` | RAM acima do limite crítico |
+| `disk-cleanup` | Disco acima do limite crítico |
+| `process-restart` | Quando um processo crasha |
+
+### Criar o teu próprio Playbook
+
+Cria um ficheiro em `/etc/nexus/playbooks/meu-playbook.yaml`:
+
+```yaml
+name: reiniciar-minha-app
+description: Reinicia a minha aplicação automaticamente
+max_duration_secs: 120
 requires_approval: false
 
 steps:
-  - name: Restart nginx
+  - name: Reiniciar o serviço
     action:
       type: restart_service
-      service: nginx
+      service: minha-app
     timeout_secs: 30
-    on_failure: escalate
+    on_failure: escalate    # escalate | abort | continue
 
-  - name: Verify nginx is up
+  - name: Verificar que arrancou
     action:
       type: wait_for
-      condition: service_active:nginx
+      condition: service_active:minha-app
       timeout_secs: 20
     timeout_secs: 25
     on_failure: escalate
+
+  - name: Notificar equipa
+    action:
+      type: notify
+      message: "minha-app reiniciada com sucesso pelo NEXUS"
+      channels: [ops-alerts]
+    timeout_secs: 5
+    on_failure: continue
 ```
 
 ---
 
-## Installation
-
-### Requirements
-- Linux (kernel 4.4+)
-- systemd
-- x86_64 or aarch64
-
-### From binary (recommended)
-```bash
-curl -fsSL https://raw.githubusercontent.com/your-username/nexus/main/install.sh | sudo bash
-```
-
-### From source
-```bash
-# Requires Rust 1.75+
-git clone https://github.com/your-username/nexus
-cd nexus
-cargo build --release
-sudo ./scripts/install-from-source.sh
-```
-
-### Package managers
-```bash
-# Arch Linux (AUR)
-yay -S nexus-daemon
-
-# Ubuntu/Debian (PPA)
-sudo add-apt-repository ppa:your-username/nexus
-sudo apt install nexus
-
-# Fedora/RHEL (COPR)
-sudo dnf copr enable your-username/nexus
-sudo dnf install nexus
-```
-
----
-
-## Commands
+## 🛠️ Comandos Úteis
 
 ```bash
-# Service management
-systemctl start|stop|restart|status nexus
+# Ver estado do NEXUS
+sudo systemctl status nexus
 
-# View logs
+# Iniciar / Parar / Reiniciar
+sudo systemctl start nexus
+sudo systemctl stop nexus
+sudo systemctl restart nexus
+
+# Ver logs em tempo real
 journalctl -u nexus -f
-journalctl -u nexus --since "1 hour ago"
 
-# CLI
-nexus-cli user create --username admin --admin
-nexus-cli mfa setup --username admin
-nexus-cli incidents list --severity critical
-nexus-cli audit verify           # Verify audit chain integrity
-nexus-cli playbook run nginx-restart
-nexus-cli config validate
+# Ver os últimos 50 logs
+journalctl -u nexus -n 50
+
+# Ver apenas erros
+journalctl -u nexus -p err
+
+# Validar configuração antes de reiniciar
+nexus --config /etc/nexus/nexus.yaml --validate
 ```
 
 ---
 
-## Roadmap
+## 🔄 Atualizar o NEXUS
 
-- [ ] Web dashboard (React)
-- [ ] Machine learning anomaly detection
-- [ ] Kubernetes operator
-- [ ] Multi-node cluster mode
-- [ ] Plugin system for custom detectors
-- [ ] Terraform provider
-- [ ] OpenTelemetry integration
+```bash
+cd ~/nexus
+git pull origin main
+cargo build --release
+sudo systemctl stop nexus
+sudo cp target/release/nexus /usr/local/bin/nexus
+sudo systemctl start nexus
+```
 
 ---
 
-## Contributing
-
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
+## 🗑️ Desinstalar
 
 ```bash
-git clone https://github.com/your-username/nexus
+sudo systemctl stop nexus
+sudo systemctl disable nexus
+sudo rm /etc/systemd/system/nexus.service
+sudo systemctl daemon-reload
+sudo rm /usr/local/bin/nexus
+sudo rm -rf /etc/nexus /var/lib/nexus /var/log/nexus
+sudo userdel nexus
+```
+
+---
+
+## 📂 Ficheiros Importantes
+
+| Caminho | Para que serve |
+|---------|---------------|
+| `/etc/nexus/nexus.yaml` | Configuração principal |
+| `/etc/nexus/playbooks/` | Os teus playbooks personalizados |
+| `/var/lib/nexus/audit.db` | Audit logs imutáveis |
+| `/var/log/nexus/` | Logs do sistema |
+| `/usr/local/bin/nexus` | Binário do NEXUS |
+
+---
+
+## 🐛 Problemas Comuns
+
+| Problema | Solução |
+|----------|---------|
+| `Permission denied` | `sudo chown -R nexus:nexus /var/lib/nexus` |
+| `Config file not found` | `ls -la /etc/nexus/nexus.yaml` |
+| `Port already in use` | Muda `api.port` no nexus.yaml |
+| Serviço não arranca | `journalctl -u nexus -n 50 -p err` |
+| Erro na compilação | `sudo apt install -y gcc build-essential` |
+
+---
+
+## 🤝 Contribuir
+
+Contribuições são bem-vindas!
+
+```bash
+git clone https://github.com/josepsoaresdev/nexus
 cd nexus
 cargo test
 cargo clippy
 cargo fmt
 ```
 
+Abre um Pull Request com as tuas alterações. 🙏
+
 ---
 
-## License
+## 📄 Licença
 
-MIT — see [LICENSE](LICENSE)
+MIT — Livre para usar, modificar e distribuir.
 
 ---
 
 <p align="center">
-  Built with ❤️ and Rust — for the IT community
+  Feito com ❤️ e Rust — para a comunidade IT
+  <br/>
+  <strong>josepsoaresdev</strong>
 </p>
