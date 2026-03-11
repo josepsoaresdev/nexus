@@ -1,0 +1,87 @@
+[package]
+name = "nexus"
+version = "0.1.0"
+edition = "2021"
+authors = ["NEXUS Contributors"]
+description = "The central nervous system for IT companies — autonomous incident detection, diagnosis, and remediation"
+license = "MIT"
+repository = "https://github.com/your-username/nexus"
+keywords = ["devops", "automation", "incident-response", "monitoring", "security"]
+categories = ["command-line-utilities", "network-programming"]
+
+[[bin]]
+name = "nexus"
+path = "src/main.rs"
+
+[[bin]]
+name = "nexus-cli"
+path = "src/cli.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+tokio-util = "0.7"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+
+# Crypto & Security
+ring = "0.17"                          # Encryption (AES-256-GCM, ChaCha20)
+rustls = { version = "0.22", features = ["dangerous_configuration"] }
+x509-cert = "0.2"
+zeroize = { version = "1.7", features = ["derive"] }  # Zero memory on drop
+argon2 = "0.5"                         # Password hashing
+totp-rs = "5.4"                        # MFA TOTP
+rand = "0.8"
+uuid = { version = "1.6", features = ["v4"] }
+
+# Logging & Audit
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-appender = "0.2"
+
+# HTTP API
+axum = { version = "0.7", features = ["macros"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["auth", "cors", "trace"] }
+hyper = { version = "1.0", features = ["full"] }
+
+# Database (audit logs imutáveis)
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "sqlite", "migrate"] }
+
+# System monitoring
+sysinfo = "0.30"
+procfs = "0.16"
+
+# Configuration
+config = "0.13"
+clap = { version = "4.4", features = ["derive"] }
+dirs = "5.0"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Sandboxing
+seccomp = "0.1"
+
+# Notifications (webhooks)
+reqwest = { version = "0.11", features = ["json", "rustls-tls"], default-features = false }
+
+[dev-dependencies]
+tokio-test = "0.4"
+tempfile = "3.8"
+mockall = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 0
+debug = true

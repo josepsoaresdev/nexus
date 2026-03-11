@@ -1,0 +1,158 @@
+# NEXUS Configuration — /etc/nexus/nexus.yaml
+# The Central Nervous System for IT Companies
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── API Server ────────────────────────────────────────────────────────────────
+api:
+  host: "127.0.0.1"
+  port: 8443
+  base_url: "https://nexus.yourcompany.com"
+  # mTLS: both server and client must present certificates
+  tls:
+    enabled: true
+    cert_file: "/etc/nexus/tls/server.crt"
+    key_file: "/etc/nexus/tls/server.key"
+    ca_file: "/etc/nexus/tls/ca.crt"
+    require_client_cert: true
+
+# ── Security ──────────────────────────────────────────────────────────────────
+security:
+  # Zero Trust — every request is authenticated regardless of origin
+  zero_trust: true
+
+  # MFA is mandatory for all non-read-only operations
+  mfa_required: true
+  mfa_algorithm: "TOTP_SHA1"
+  mfa_period_secs: 30
+
+  # Session tokens expire after 8 hours
+  token_ttl_secs: 28800
+
+  # Encryption
+  encryption:
+    algorithm: "AES-256-GCM"
+    key_file: "/etc/nexus/keys/master.key"
+    # Rotate keys automatically every 90 days
+    rotation_days: 90
+
+  # Brute force protection
+  max_login_attempts: 5
+  lockout_duration_secs: 900  # 15 minutes
+
+  # IP allowlist (empty = allow all, use with caution)
+  ip_allowlist: []
+
+# ── Audit Logging ─────────────────────────────────────────────────────────────
+audit:
+  # Append-only SQLite with hash chain integrity verification
+  db_path: "/var/lib/nexus/audit.db"
+  # Verify chain integrity on startup
+  verify_on_start: true
+  # Export audit logs to SIEM
+  siem_export:
+    enabled: false
+    url: ""
+    format: "json"  # json | cef | leef
+
+# ── Monitoring ────────────────────────────────────────────────────────────────
+monitoring:
+  # How often to run a monitoring cycle (seconds)
+  interval_secs: 30
+
+  # Services to watch — NEXUS will alert if any of these go down
+  watch_services:
+    - nginx
+    - postgresql
+    - redis
+    - docker
+    # Add your critical services here
+
+  # Ports that should NOT be open (security monitoring)
+  forbidden_ports:
+    - 23    # Telnet
+    - 21    # FTP
+    - 135   # RPC
+
+# ── Alert Thresholds ─────────────────────────────────────────────────────────
+thresholds:
+  cpu_warn: 75.0      # % — triggers HIGH severity
+  cpu_critical: 90.0  # % — triggers CRITICAL severity
+
+  memory_warn: 80.0
+  memory_critical: 95.0
+
+  disk_warn: 80.0
+  disk_critical: 90.0
+
+  # Load average (per core)
+  load_avg_warn: 2.0
+  load_avg_critical: 5.0
+
+# ── Playbooks ─────────────────────────────────────────────────────────────────
+playbooks:
+  # Directory for custom playbooks (YAML format)
+  playbooks_dir: "/etc/nexus/playbooks"
+
+  # Global playbook timeout (seconds)
+  default_timeout_secs: 300
+
+  # Sandboxing settings
+  sandbox:
+    enabled: true
+    seccomp: true
+    # Maximum resources a playbook can use
+    max_cpu_secs: 30
+    max_memory_mb: 256
+    # No network by default (override per playbook)
+    network_allowed: false
+
+# ── Notifications ────────────────────────────────────────────────────────────
+notifications:
+  # Webhook for Slack, Discord, Teams, PagerDuty, etc.
+  webhook_url: ""
+
+  # Slack-specific configuration
+  slack:
+    enabled: false
+    token: ""
+    channel: "#ops-alerts"
+
+  # Email notifications
+  email:
+    enabled: false
+    smtp_host: ""
+    smtp_port: 587
+    from: "nexus@yourcompany.com"
+    to:
+      - "ops@yourcompany.com"
+
+  # Telegram bot
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_id: ""
+
+# ── Incident Management ───────────────────────────────────────────────────────
+incidents:
+  # Minimum severity to trigger auto-remediation
+  auto_remediate_min_severity: "Medium"
+
+  # Minimum severity to escalate to human
+  escalate_min_severity: "High"
+
+  # Cooldown between same incident type (seconds)
+  incident_cooldown_secs: 300
+
+  # Keep incident history for N days
+  retention_days: 90
+
+# ── Self-Healing ──────────────────────────────────────────────────────────────
+self_healing:
+  # Maximum number of auto-restarts per service per hour
+  max_restarts_per_hour: 3
+
+  # Exponential backoff for retries (seconds)
+  retry_backoff:
+    initial: 5
+    multiplier: 2.0
+    max: 300

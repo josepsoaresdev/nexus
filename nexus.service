@@ -1,0 +1,111 @@
+# /etc/systemd/system/nexus.service
+# NEXUS — Autonomous IT Operations Daemon
+# Install: sudo cp nexus.service /etc/systemd/system/
+#          sudo systemctl daemon-reload
+#          sudo systemctl enable --now nexus
+
+[Unit]
+Description=NEXUS — Autonomous IT Operations Daemon
+Documentation=https://github.com/your-username/nexus
+After=network-online.target
+Wants=network-online.target
+# NEXUS should start after common services it monitors
+After=postgresql.service redis.service
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+
+# Binary and config
+ExecStart=/usr/local/bin/nexus --config /etc/nexus/nexus.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+
+# Restart policy with exponential-like backoff
+Restart=on-failure
+RestartSec=5s
+StartLimitInterval=300
+StartLimitBurst=5
+
+# Logging — journal with identifier for easy filtering: journalctl -u nexus
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nexus
+
+# ── Hardening ─────────────────────────────────────────────────────────────────
+# No new privileges ever
+NoNewPrivileges=true
+
+# Read-only root filesystem (writable paths explicitly listed)
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nexus /var/log/nexus /tmp/nexus-sandbox
+
+# Protect home directories
+ProtectHome=true
+
+# Private /tmp — sandboxed from system /tmp
+PrivateTmp=true
+
+# Private /dev — only expose necessary devices
+PrivateDevices=true
+
+# Protect kernel tunables
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+
+# Protect control groups
+ProtectControlGroups=true
+
+# Restrict address families (only IPv4/IPv6/Unix sockets)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Restrict namespace creation
+RestrictNamespaces=true
+
+# No setuid/setgid bits
+RestrictSUIDSGID=true
+
+# Memory execution prevention
+MemoryDenyWriteExecute=true
+
+# Restrict realtime scheduling
+RestrictRealtime=true
+
+# Lockdown personality syscall
+LockPersonality=true
+
+# Remove capabilities (only keep what's needed)
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_KILL CAP_SYS_PTRACE
+AmbientCapabilities=
+
+# Seccomp syscall filtering (additional to code-level seccomp)
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @reboot @swap @mount
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+
+# Limit open file descriptors
+LimitNOFILE=65536
+
+# Limit processes spawned by NEXUS
+LimitNPROC=512
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=50%
+
+# Runtime directory auto-created at /run/nexus
+RuntimeDirectory=nexus
+RuntimeDirectoryMode=0750
+
+# State and log directories
+StateDirectory=nexus
+LogsDirectory=nexus
+ConfigurationDirectory=nexus
+
+# Watchdog — systemd will restart NEXUS if it doesn't ping within 60s
+WatchdogSec=60
+
+[Install]
+WantedBy=multi-user.target
